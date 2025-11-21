@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>경성행 야간열차 - 추리 미스터리</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚂</text></svg>">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Noto Serif KR', serif; background: #0a0a0f; min-height: 100vh; overflow-x: hidden; }
+        #game { max-width: 800px; margin: 0 auto; min-height: 100vh; background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%); position: relative; }
+        .scene { padding: 20px; min-height: 100vh; display: flex; flex-direction: column; }
+        .header { text-align: center; padding: 20px 0; border-bottom: 1px solid #3a3a5a; margin-bottom: 20px; }
+        .header h1 { color: #d4af37; font-size: 1.5em; margin-bottom: 5px; }
+        .header .subtitle { color: #888; font-size: 0.9em; }
+        .location { background: rgba(212, 175, 55, 0.1); border-left: 3px solid #d4af37; padding: 10px 15px; margin-bottom: 20px; color: #d4af37; font-size: 0.9em; }
+        .dialogue-box { flex: 1; display: flex; flex-direction: column; }
+        .dialogue { background: rgba(20, 20, 40, 0.9); border: 1px solid #3a3a5a; border-radius: 8px; padding: 20px; margin-bottom: 15px; animation: fadeIn 0.3s ease; }
+        .dialogue .speaker { color: #d4af37; font-weight: 600; margin-bottom: 8px; font-size: 0.95em; }
+        .dialogue .speaker.detective { color: #4a9eff; }
+        .dialogue .speaker.suspect1 { color: #98d8aa; }
+        .dialogue .speaker.suspect2 { color: #f4b183; }
+        .dialogue .speaker.suspect3 { color: #c8a2c8; }
+        .dialogue .speaker.suspect4 { color: #87ceeb; }
+        .dialogue .speaker.narrator { color: #888; font-style: italic; }
+        .dialogue .text { color: #e0e0e0; line-height: 1.7; font-size: 1em; }
+        .evidence-found { background: rgba(212, 175, 55, 0.15); border: 1px solid #d4af37; border-radius: 8px; padding: 15px; margin: 15px 0; animation: pulse 0.5s ease; }
+        .evidence-found .title { color: #d4af37; font-weight: 600; margin-bottom: 8px; }
+        .evidence-found .desc { color: #ccc; font-size: 0.9em; line-height: 1.5; }
+        .choices { margin-top: auto; padding-top: 20px; }
+        .choice-btn { display: block; width: 100%; padding: 15px 20px; margin-bottom: 10px; background: rgba(30, 30, 50, 0.9); border: 1px solid #4a4a6a; border-radius: 8px; color: #e0e0e0; font-family: inherit; font-size: 0.95em; text-align: left; cursor: pointer; transition: all 0.2s ease; }
+        .choice-btn:hover { background: rgba(212, 175, 55, 0.2); border-color: #d4af37; transform: translateX(5px); }
+        .choice-btn .num { color: #d4af37; margin-right: 10px; }
+        .continue-btn { display: block; width: 100%; padding: 15px; background: linear-gradient(135deg, #d4af37, #aa8a2e); border: none; border-radius: 8px; color: #1a1a2e; font-family: inherit; font-size: 1em; font-weight: 600; cursor: pointer; transition: all 0.2s ease; margin-top: auto; }
+        .continue-btn:hover { transform: scale(1.02); box-shadow: 0 5px 20px rgba(212, 175, 55, 0.3); }
+        .evidence-panel { position: fixed; top: 0; right: -350px; width: 320px; height: 100vh; background: rgba(15, 15, 30, 0.98); border-left: 1px solid #3a3a5a; transition: right 0.3s ease; z-index: 100; overflow-y: auto; padding: 20px; }
+        .evidence-panel.open { right: 0; }
+        .evidence-panel h2 { color: #d4af37; font-size: 1.2em; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #3a3a5a; }
+        .evidence-item { background: rgba(30, 30, 50, 0.8); border: 1px solid #3a3a5a; border-radius: 6px; padding: 12px; margin-bottom: 10px; }
+        .evidence-item .name { color: #d4af37; font-weight: 600; font-size: 0.9em; margin-bottom: 5px; }
+        .evidence-item .detail { color: #aaa; font-size: 0.8em; line-height: 1.4; }
+        .toggle-evidence { position: fixed; top: 20px; right: 20px; background: rgba(212, 175, 55, 0.9); border: none; border-radius: 50%; width: 50px; height: 50px; cursor: pointer; z-index: 101; font-size: 1.3em; transition: all 0.2s ease; }
+        .toggle-evidence:hover { transform: scale(1.1); }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 99; display: none; }
+        .overlay.show { display: block; }
+        .final-answer { background: rgba(20, 20, 40, 0.95); border: 2px solid #d4af37; border-radius: 12px; padding: 25px; margin-bottom: 20px; }
+        .final-answer h3 { color: #d4af37; margin-bottom: 15px; font-size: 1.1em; }
+        .final-answer .options { display: flex; flex-direction: column; gap: 8px; }
+        .final-answer label { display: flex; align-items: center; padding: 12px; background: rgba(30, 30, 50, 0.8); border: 1px solid #3a3a5a; border-radius: 6px; cursor: pointer; transition: all 0.2s ease; color: #e0e0e0; }
+        .final-answer label:hover { border-color: #d4af37; background: rgba(212, 175, 55, 0.1); }
+        .final-answer input[type="radio"] { margin-right: 12px; accent-color: #d4af37; }
+        .result-box { padding: 30px; text-align: center; border-radius: 12px; margin: 20px 0; }
+        .result-box.correct { background: rgba(46, 125, 50, 0.2); border: 2px solid #4caf50; }
+        .result-box.wrong { background: rgba(198, 40, 40, 0.2); border: 2px solid #c62828; }
+        .result-box h2 { font-size: 1.5em; margin-bottom: 15px; }
+        .result-box.correct h2 { color: #4caf50; }
+        .result-box.wrong h2 { color: #c62828; }
+        .result-box p { color: #ccc; line-height: 1.7; margin-bottom: 10px; }
+        .score { font-size: 2em; color: #d4af37; margin: 20px 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4); } 50% { box-shadow: 0 0 20px 5px rgba(212, 175, 55, 0.2); } }
+        .suspect-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 15px 0; }
+        .suspect-card { background: rgba(30, 30, 50, 0.8); border: 1px solid #3a3a5a; border-radius: 8px; padding: 15px; text-align: center; }
+        .suspect-card .name { color: #d4af37; font-weight: 600; margin-bottom: 5px; }
+        .suspect-card .role { color: #888; font-size: 0.85em; }
+        .intro-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 40px 20px; text-align: center; }
+        .intro-screen h1 { color: #d4af37; font-size: 2em; margin-bottom: 10px; }
+        .intro-screen .subtitle { color: #888; font-size: 1.1em; margin-bottom: 30px; }
+        .intro-screen .desc { color: #ccc; line-height: 1.8; margin-bottom: 30px; max-width: 500px; }
+        .intro-screen .start-btn { padding: 18px 50px; font-size: 1.1em; }
+    </style>
+</head>
+<body>
+    <div id="game"></div>
+    <script>
+        const state = { scene: 'intro', evidence: [], talked: [], answers: { culprit: null, motive: null, weapon: null } };
+        const EVIDENCE = {
+            body: { name: "🔍 시신 상태", detail: "피해자 목에 붉은 자국. 교살로 추정. 손에 단추 하나를 쥐고 있음." },
+            button: { name: "🔘 검은 단추", detail: "피해자 손에서 발견. 고급 양복 단추. 금색 테두리." },
+            letter: { name: "📜 협박 편지", detail: "'네 죄를 알고 있다. 곧 모두가 알게 될 것이다.' 타자기로 작성됨." },
+            watch: { name: "⌚ 멈춘 회중시계", detail: "피해자 소지품. 11시 47분에 멈춤." },
+            alibi_note: { name: "📝 메모", detail: "'11시 반, 식당칸에서 만나자 - Y' 피해자 주머니에서 발견." },
+            scarf: { name: "🧣 실크 스카프 조각", detail: "시신 근처에서 발견. 진한 보라색. 여성용으로 보임." },
+            document: { name: "📑 계약서 사본", detail: "'삼흥광업 매각 계약서'. 피해자와 백도현 사이의 거래." },
+            coat: { name: "🧥 백도현의 외투", detail: "외투 앞섶에 단추 하나가 없음. 남은 단추는 금색 테두리의 검은 단추." },
+            typewriter: { name: "⌨️ 타자기", detail: "윤미령 객실에서 발견. 소설 원고 작업용이라고 주장." },
+            medicine: { name: "💊 수면제 병", detail: "피해자 가방에서 발견. 정해수 처방." },
+            gloves: { name: "🧤 장갑", detail: "복도에서 발견된 검은 가죽 장갑. 안쪽에 'B.D' 이니셜. 먼지가 많음." }
+        };
+
+        const SCENES = {
+            intro: {
+                render: () => `
+                    <div class="intro-screen">
+                        <h1>🚂 경성행 야간열차</h1>
+                        <div class="subtitle">1934년, 어느 겨울밤</div>
+                        <div class="desc">
+                            부산발 경성행 야간열차.<br>
+                            1등석에서 재벌 <strong>강민호</strong>가 시체로 발견되었다.<br><br>
+                            당신은 우연히 같은 열차에 탑승한 <strong>탐정</strong>.<br>
+                            열차가 경성역에 도착하기 전,<br>
+                            범인을 찾아내야 한다.<br><br>
+                            <span style="color: #d4af37;">용의자는 4명. 진실은 하나.</span>
+                        </div>
+                        <button class="continue-btn start-btn" onclick="startGame()">수사 시작</button>
+                    </div>`
+            },
+            crime_scene: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">1934년 12월 24일, 밤 11시 50분</div></div>
+                        <div class="location">📍 1등석 3번 객실 - 범행 현장</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">차가운 객실 안. 재벌 강민호가 의자에 기대어 죽어 있다. 창밖으로는 눈이 내리고, 열차는 어둠 속을 달린다.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">음... 시신을 살펴보자. 사인은 교살로 보인다. 목에 뚜렷한 압박 자국이 있어.</div></div>
+                            ${!state.evidence.includes('body') ? `<div class="evidence-found"><div class="title">🔍 증거 발견: 시신 상태</div><div class="desc">목에 붉은 자국 (교살 추정). 오른손에 무언가를 쥐고 있다.</div></div>` : ''}
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">손에 쥔 건... 단추? 검은색에 금테가 둘러진 고급 양복 단추다.</div></div>
+                            ${!state.evidence.includes('button') ? `<div class="evidence-found"><div class="title">🔘 증거 발견: 검은 단추</div><div class="desc">금색 테두리가 있는 고급 양복 단추. 범인의 것으로 추정.</div></div>` : ''}
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">바닥에 깨진 유리잔, 그리고... 이건 편지인가?</div></div>
+                            ${!state.evidence.includes('letter') ? `<div class="evidence-found"><div class="title">📜 증거 발견: 협박 편지</div><div class="desc">"네 죄를 알고 있다. 곧 모두가 알게 될 것이다." 타자기로 작성됨.</div></div>` : ''}
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">회중시계가 11시 47분에 멈춰있군. 주머니에는... 메모가 있네.</div></div>
+                            ${!state.evidence.includes('watch') ? `<div class="evidence-found"><div class="title">⌚ 증거 발견: 멈춘 회중시계</div><div class="desc">11시 47분에 정지. 범행 시각 추정.</div></div>` : ''}
+                            ${!state.evidence.includes('alibi_note') ? `<div class="evidence-found"><div class="title">📝 증거 발견: 메모</div><div class="desc">"11시 반, 식당칸에서 만나자 - Y"</div></div>` : ''}
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">침대 밑에서 보라색 천 조각이 보인다...</div></div>
+                            ${!state.evidence.includes('scarf') ? `<div class="evidence-found"><div class="title">🧣 증거 발견: 실크 스카프 조각</div><div class="desc">진한 보라색 실크. 여성용으로 보임.</div></div>` : ''}
+                            <div class="choices"><button class="continue-btn" onclick="goScene('suspect_intro')">용의자들을 만나러 가기</button></div>
+                        </div>
+                    </div>`
+            },
+            suspect_intro: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">용의자 파악</div></div>
+                        <div class="location">📍 1등석 복도</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">열차 승무원의 증언에 따르면, 범행 시각 근처에 1등석에 있었던 승객은 4명이다.</div></div>
+                            <div class="suspect-list">
+                                <div class="suspect-card"><div class="name">백도현</div><div class="role">사업가 (40대)</div></div>
+                                <div class="suspect-card"><div class="name">윤미령</div><div class="role">소설가 (30대)</div></div>
+                                <div class="suspect-card"><div class="name">정해수</div><div class="role">의사 (50대)</div></div>
+                                <div class="suspect-card"><div class="name">최서진</div><div class="role">비서 (20대)</div></div>
+                            </div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">한 명씩 이야기를 들어봐야겠군.</div></div>
+                            <div class="choices">
+                                <button class="choice-btn" onclick="goScene('talk_baek')"><span class="num">1.</span>백도현 (사업가)</button>
+                                <button class="choice-btn" onclick="goScene('talk_yoon')"><span class="num">2.</span>윤미령 (소설가)</button>
+                                <button class="choice-btn" onclick="goScene('talk_jung')"><span class="num">3.</span>정해수 (의사)</button>
+                                <button class="choice-btn" onclick="goScene('talk_choi')"><span class="num">4.</span>최서진 (비서)</button>
+                                ${state.talked.length >= 4 ? `<button class="continue-btn" style="margin-top:15px;" onclick="goScene('investigate_more')">추가 수사하기</button>` : ''}
+                            </div>
+                        </div>
+                    </div>`
+            },
+            talk_baek: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">용의자 심문</div></div>
+                        <div class="location">📍 1등석 5번 객실 - 백도현</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">백도현은 고급 양복을 입은 중년 남성이다. 날카로운 눈매. 불안한 기색이 역력하다.</div></div>
+                            <div class="dialogue"><div class="speaker suspect1">백도현</div><div class="text">탐정이라... 그래, 나와 강민호는 사업 파트너였소. 삼흥광업 말이오. 하지만 그자가 날 배신했지.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">배신이라면?</div></div>
+                            <div class="dialogue"><div class="speaker suspect1">백도현</div><div class="text">내 몫을 가로채고 회사를 몰래 매각하려 했소! 계약서까지 이미 작성해놨더군.</div></div>
+                            ${!state.evidence.includes('document') ? `<div class="evidence-found"><div class="title">📑 증거 발견: 계약서 사본</div><div class="desc">백도현이 보여준 '삼흥광업 매각 계약서' 사본.</div></div>` : ''}
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">11시 47분경에는 어디 계셨습니까?</div></div>
+                            <div class="dialogue"><div class="speaker suspect1">백도현</div><div class="text">내 객실에 있었소. 혼자서. 증인은... 없소.</div></div>
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">옷걸이에 걸린 검은 외투가 눈에 들어온다. 앞섶의 단추 하나가 없다.</div></div>
+                            ${!state.evidence.includes('coat') ? `<div class="evidence-found"><div class="title">🧥 증거 발견: 백도현의 외투</div><div class="desc">검은 외투의 단추 하나 분실. 남은 단추는 금색 테두리의 검은 단추!</div></div>` : ''}
+                            <div class="dialogue"><div class="speaker suspect1">백도현</div><div class="text">나는 죽이지 않았소! 그자가 죽어 마땅한 인간이긴 했지만...</div></div>
+                            <div class="choices"><button class="continue-btn" onclick="finishTalk('baek')">심문 종료</button></div>
+                        </div>
+                    </div>`
+            },
+            talk_yoon: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">용의자 심문</div></div>
+                        <div class="location">📍 1등석 7번 객실 - 윤미령</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">윤미령은 보라색 드레스를 입은 세련된 여성이다. 책상에 타자기와 원고. 목에는 스카프가 없다.</div></div>
+                            <div class="dialogue"><div class="speaker suspect2">윤미령</div><div class="text">강민호 씨가 돌아가셨다고요? 저는 그분을 잘 몰라요. 오늘 처음 봤는걸요.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">하지만 피해자 주머니에서 'Y'가 보낸 메모가 발견됐습니다. "11시 반, 식당칸에서 만나자"라고요.</div></div>
+                            <div class="dialogue"><div class="speaker suspect2">윤미령</div><div class="text">...그건 제가 보낸 게 맞아요. 하지만 그분은 오지 않았어요. 저는 11시 반부터 45분까지 식당칸에서 혼자 기다렸어요.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">왜 만나려 하셨습니까?</div></div>
+                            <div class="dialogue"><div class="speaker suspect2">윤미령</div><div class="text">취재 때문이에요. 제 다음 소설 소재로요. 그분이 과거에 저지른 일에 대해 알고 싶었어요.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">스카프를 하고 계셨나요? 범행 현장에서 보라색 스카프 조각이 발견됐거든요.</div></div>
+                            <div class="dialogue"><div class="speaker suspect2">윤미령</div><div class="text">(당황하며) 스카프는... 아까 어디서 잃어버렸어요. 기억이 안 나네요.</div></div>
+                            ${!state.evidence.includes('typewriter') ? `<div class="evidence-found"><div class="title">⌨️ 증거 발견: 타자기</div><div class="desc">윤미령 객실의 타자기. 협박 편지도 타자기로 작성되었다.</div></div>` : ''}
+                            <div class="choices"><button class="continue-btn" onclick="finishTalk('yoon')">심문 종료</button></div>
+                        </div>
+                    </div>`
+            },
+            talk_jung: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">용의자 심문</div></div>
+                        <div class="location">📍 1등석 9번 객실 - 정해수</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">정해수는 흰머리가 섞인 점잖은 신사다. 의사 가방을 옆에 두고 침착하다.</div></div>
+                            <div class="dialogue"><div class="speaker suspect3">정해수</div><div class="text">강민호의 주치의였습니다. 5년째요. 그가 죽었다니 유감이군요.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">피해자 가방에서 수면제가 발견됐습니다. 선생님이 처방하신 건가요?</div></div>
+                            <div class="dialogue"><div class="speaker suspect3">정해수</div><div class="text">네, 제가 처방했습니다. 그는 심한 불면증이 있었거든요. 양심의 가책 때문이었을 겁니다.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">양심의 가책이라면?</div></div>
+                            <div class="dialogue"><div class="speaker suspect3">정해수</div><div class="text">(한숨) 10년 전, 그 자는 내 동생을 파멸시켰습니다. 사업 사기로 모든 것을 빼앗고... 동생은 스스로 목숨을 끊었죠.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">그런 원한이 있으면서 왜 주치의를 맡으셨습니까?</div></div>
+                            <div class="dialogue"><div class="speaker suspect3">정해수</div><div class="text">의사는 환자를 가리지 않습니다. 그리고... 가까이서 지켜보고 싶었어요.</div></div>
+                            ${!state.evidence.includes('medicine') ? `<div class="evidence-found"><div class="title">💊 증거 발견: 수면제 처방 정보</div><div class="desc">정해수가 처방한 수면제. 과다 복용 시 의식을 잃을 수 있음.</div></div>` : ''}
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">11시 47분경에는 어디 계셨습니까?</div></div>
+                            <div class="dialogue"><div class="speaker suspect3">정해수</div><div class="text">내 객실에서 의학 서적을 읽고 있었습니다. 증인은 없소.</div></div>
+                            <div class="choices"><button class="continue-btn" onclick="finishTalk('jung')">심문 종료</button></div>
+                        </div>
+                    </div>`
+            },
+            talk_choi: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">용의자 심문</div></div>
+                        <div class="location">📍 2등석 12번 객실 - 최서진</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">최서진은 깔끔한 정장을 입은 젊은 남성이다. 표정이 거의 없고 눈빛이 차갑다.</div></div>
+                            <div class="dialogue"><div class="speaker suspect4">최서진</div><div class="text">3년간 사장님 비서로 일했습니다. 충격적이네요.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">11시 47분경에는 어디 계셨습니까?</div></div>
+                            <div class="dialogue"><div class="speaker suspect4">최서진</div><div class="text">2등석 제 자리에서 서류 정리 중이었습니다. 승무원이 11시 40분쯤 차를 가져다줬고, 11시 50분쯤 다시 빈 잔을 가져갔습니다.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">(10분간의 알리바이가 있군. 2등석에서 1등석까지는 거리가 있어.)</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">피해자와의 관계는 어땠습니까?</div></div>
+                            <div class="dialogue"><div class="speaker suspect4">최서진</div><div class="text">고용주와 피고용인. 그 이상도 이하도 아닙니다. 다만...</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">다만?</div></div>
+                            <div class="dialogue"><div class="speaker suspect4">최서진</div><div class="text">...아닙니다. 사장님은 훌륭한 분이셨습니다.</div></div>
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">최서진의 눈빛이 순간 흔들렸다. 무언가 숨기고 있는 듯하다.</div></div>
+                            <div class="choices"><button class="continue-btn" onclick="finishTalk('choi')">심문 종료</button></div>
+                        </div>
+                    </div>`
+            },
+            investigate_more: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">추가 수사</div></div>
+                        <div class="location">📍 열차 복도</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">용의자들의 증언을 정리해보자. 아직 뭔가 부족해.</div></div>
+                            <div class="choices">
+                                <button class="choice-btn" onclick="goScene('investigate_corridor')"><span class="num">1.</span>복도 조사하기</button>
+                                <button class="choice-btn" onclick="goScene('investigate_dining')"><span class="num">2.</span>식당칸 조사하기</button>
+                                <button class="choice-btn" onclick="goScene('investigate_crew')"><span class="num">3.</span>승무원에게 물어보기</button>
+                                <button class="continue-btn" style="margin-top:20px;" onclick="goScene('final_deduction')">범인 지목하기</button>
+                            </div>
+                        </div>
+                    </div>`
+            },
+            investigate_corridor: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">추가 수사</div></div>
+                        <div class="location">📍 1등석 복도</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">어두운 복도를 살핀다. 카펫 위에 무언가 떨어져 있다.</div></div>
+                            ${!state.evidence.includes('gloves') ? `<div class="evidence-found"><div class="title">🧤 증거 발견: 검은 가죽 장갑</div><div class="desc">남성용 장갑. 안쪽에 'B.D' 이니셜이 새겨져 있다.</div></div>` : ''}
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">B.D... 백도현(Baek Do-hyun)의 이니셜이군.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">잠깐, 이 장갑 안쪽에 먼지가 많이 쌓여있어. 최근에 쓴 것 같지 않은데?</div></div>
+                            <div class="choices"><button class="continue-btn" onclick="goScene('investigate_more')">돌아가기</button></div>
+                        </div>
+                    </div>`
+            },
+            investigate_dining: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">추가 수사</div></div>
+                        <div class="location">📍 식당칸</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">식당칸은 텅 비어있다. 구석에 종업원이 청소 중이다.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">11시 반쯤 여기 손님이 있었소?</div></div>
+                            <div class="dialogue"><div class="speaker narrator">종업원</div><div class="text">네, 보라색 드레스를 입은 여자분이 계셨어요. 11시 반부터 45분까지요. 누군가를 기다리는 것 같았어요.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">(윤미령의 알리바이가 확인됐군. 11시 30분~45분에는 식당칸에 있었어.)</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">혹시 다른 손님은요?</div></div>
+                            <div class="dialogue"><div class="speaker narrator">종업원</div><div class="text">11시 쯤 중년 남자분이 위스키를 한 잔 드시고 가셨어요. 검은 외투에 날카로운 인상이었습니다.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">(백도현인가? 11시에 식당칸을 떠났다면 범행까지 시간이 충분해.)</div></div>
+                            <div class="choices"><button class="continue-btn" onclick="goScene('investigate_more')">돌아가기</button></div>
+                        </div>
+                    </div>`
+            },
+            investigate_crew: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">추가 수사</div></div>
+                        <div class="location">📍 승무원실</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">열차장이 피곤한 얼굴로 당신을 맞이한다.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">11시 40분에서 50분 사이, 1등석 복도에서 누굴 보셨습니까?</div></div>
+                            <div class="dialogue"><div class="speaker narrator">열차장</div><div class="text">11시 40분쯤 2등석에서 차 서비스를 했어요. 젊은 양복 입은 남자한테 차를 줬고요.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">최서진 씨로군요. 그때 1등석 쪽은요?</div></div>
+                            <div class="dialogue"><div class="speaker narrator">열차장</div><div class="text">1등석 복도에서 45분쯤 누군가 빠르게 걸어가는 걸 봤어요. 검은 외투였는데... 얼굴은 못 봤습니다.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">(검은 외투... 그리고 최서진의 알리바이는 확실해 보이는군.)</div></div>
+                            <div class="choices"><button class="continue-btn" onclick="goScene('investigate_more')">돌아가기</button></div>
+                        </div>
+                    </div>`
+            },
+            final_deduction: {
+                render: () => `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">최종 추리</div></div>
+                        <div class="location">📍 경성역 도착 10분 전</div>
+                        <div class="dialogue-box">
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">열차가 곧 경성역에 도착한다. 지금까지의 증거를 바탕으로 범인을 지목해야 한다.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">모든 증거를 종합해보자. 범인은, 동기는, 그리고 범행 도구는...</div></div>
+                            <div class="final-answer">
+                                <h3>1. 범인은 누구입니까?</h3>
+                                <div class="options">
+                                    <label><input type="radio" name="culprit" value="baek" onchange="state.answers.culprit='baek'"> 백도현 (사업가)</label>
+                                    <label><input type="radio" name="culprit" value="yoon" onchange="state.answers.culprit='yoon'"> 윤미령 (소설가)</label>
+                                    <label><input type="radio" name="culprit" value="jung" onchange="state.answers.culprit='jung'"> 정해수 (의사)</label>
+                                    <label><input type="radio" name="culprit" value="choi" onchange="state.answers.culprit='choi'"> 최서진 (비서)</label>
+                                </div>
+                            </div>
+                            <div class="final-answer">
+                                <h3>2. 범행 동기는 무엇입니까?</h3>
+                                <div class="options">
+                                    <label><input type="radio" name="motive" value="business" onchange="state.answers.motive='business'"> 사업 배신에 대한 복수</label>
+                                    <label><input type="radio" name="motive" value="revenge" onchange="state.answers.motive='revenge'"> 가족의 죽음에 대한 복수</label>
+                                    <label><input type="radio" name="motive" value="secret" onchange="state.answers.motive='secret'"> 과거 비밀 폭로 방지</label>
+                                    <label><input type="radio" name="motive" value="money" onchange="state.answers.motive='money'"> 유산 및 재산 탈취</label>
+                                </div>
+                            </div>
+                            <div class="final-answer">
+                                <h3>3. 범행 도구는 무엇입니까?</h3>
+                                <div class="options">
+                                    <label><input type="radio" name="weapon" value="scarf" onchange="state.answers.weapon='scarf'"> 실크 스카프 (교살)</label>
+                                    <label><input type="radio" name="weapon" value="hands" onchange="state.answers.weapon='hands'"> 맨손 (교살)</label>
+                                    <label><input type="radio" name="weapon" value="poison" onchange="state.answers.weapon='poison'"> 수면제 과다 투여</label>
+                                    <label><input type="radio" name="weapon" value="rope" onchange="state.answers.weapon='rope'"> 로프 (교살)</label>
+                                </div>
+                            </div>
+                            <div class="choices"><button class="continue-btn" onclick="submitAnswer()">최종 답변 제출</button></div>
+                        </div>
+                    </div>`
+            },
+            result: {
+                render: () => {
+                    const correct = { culprit: 'baek', motive: 'business', weapon: 'scarf' };
+                    let score = 0;
+                    if (state.answers.culprit === correct.culprit) score++;
+                    if (state.answers.motive === correct.motive) score++;
+                    if (state.answers.weapon === correct.weapon) score++;
+                    const isCorrect = score === 3;
+                    return `
+                    <div class="scene">
+                        <div class="header"><h1>🚂 경성행 야간열차</h1><div class="subtitle">사건 해결</div></div>
+                        <div class="dialogue-box">
+                            <div class="result-box ${isCorrect ? 'correct' : 'wrong'}">
+                                <h2>${isCorrect ? '🎉 완벽한 추리!' : '❌ 아쉽습니다...'}</h2>
+                                <div class="score">${score}/3</div>
+                                <p>${isCorrect ? '당신은 진정한 명탐정입니다!' : '진실에 가까웠지만, 완벽하지는 않았습니다.'}</p>
+                            </div>
+                            <div class="dialogue"><div class="speaker narrator" style="color: #d4af37;">정답 공개</div><div class="text"><strong>범인: 백도현</strong><br><br><strong>동기: 사업 배신에 대한 복수</strong><br><br><strong>범행 도구: 실크 스카프</strong></div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">백도현 씨, 당신이 범인입니다.</div></div>
+                            <div class="dialogue"><div class="speaker suspect1">백도현</div><div class="text">무슨 근거로...!</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">첫째, 피해자 손에 쥐어진 <strong>검은 단추</strong>. 당신 외투의 단추가 하나 없었고, 남은 단추와 완벽히 일치합니다.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">둘째, 범행 도구는 <strong>윤미령 씨의 보라색 스카프</strong>입니다. 당신은 그녀의 스카프를 훔쳐 범행에 사용했죠. 그녀에게 누명을 씌우려고요.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">셋째, <strong>협박 편지</strong>. 윤미령 씨 방의 타자기로 작성됐지만, 그녀는 11시 30분부터 45분까지 식당칸에 있었습니다. 편지를 둔 건 당신이에요.</div></div>
+                            <div class="dialogue"><div class="speaker detective">탐정 (나)</div><div class="text">승무원 증언에 따르면 11시 45분경 <strong>검은 외투를 입은 사람</strong>이 1등석 복도를 빠르게 지나갔습니다. 바로 범행 직후 현장을 떠나는 당신이었죠.</div></div>
+                            <div class="dialogue"><div class="speaker suspect1">백도현</div><div class="text">...그래, 내가 죽였어! 그 자식이 날 배신했으니까! 삼흥광업은 내 피와 땀으로 키운 회사야!</div></div>
+                            <div class="dialogue"><div class="speaker narrator">상황</div><div class="text">경성역에 도착한 열차. 백도현은 대기하고 있던 경찰에게 체포되었다.</div></div>
+                            <div class="dialogue"><div class="speaker narrator">THE END</div><div class="text" style="text-align: center; color: #d4af37;">🚂 경성행 야간열차 - 완 🚂</div></div>
+                            <div class="choices"><button class="continue-btn" onclick="location.reload()">🔄 다시 플레이</button></div>
+                        </div>
+                    </div>`;
+                }
+            }
+        };
+
+        function render() {
+            document.getElementById('game').innerHTML = SCENES[state.scene].render();
+            if (state.scene === 'crime_scene') addEvidence(['body', 'button', 'letter', 'watch', 'alibi_note', 'scarf']);
+            if (state.scene === 'talk_baek') addEvidence(['document', 'coat']);
+            if (state.scene === 'talk_yoon') addEvidence(['typewriter']);
+            if (state.scene === 'talk_jung') addEvidence(['medicine']);
+            if (state.scene === 'investigate_corridor') addEvidence(['gloves']);
+            if (state.scene !== 'intro' && state.scene !== 'result') addEvidenceButton();
+        }
+
+        function addEvidence(items) { items.forEach(item => { if (!state.evidence.includes(item)) state.evidence.push(item); }); }
+        
+        function addEvidenceButton() {
+            if (document.querySelector('.toggle-evidence')) return;
+            const btn = document.createElement('button'); btn.className = 'toggle-evidence'; btn.innerHTML = '📋'; btn.onclick = toggleEvidence; document.body.appendChild(btn);
+            const panel = document.createElement('div'); panel.className = 'evidence-panel'; panel.id = 'evidence-panel'; panel.innerHTML = `<h2>📋 수집된 증거</h2><div id="evidence-list"></div>`; document.body.appendChild(panel);
+            const overlay = document.createElement('div'); overlay.className = 'overlay'; overlay.onclick = toggleEvidence; document.body.appendChild(overlay);
+            updateEvidencePanel();
+        }
+
+        function updateEvidencePanel() {
+            const list = document.getElementById('evidence-list'); if (!list) return;
+            list.innerHTML = state.evidence.length === 0 ? '<p style="color:#888;">아직 수집된 증거가 없습니다.</p>' : state.evidence.map(key => `<div class="evidence-item"><div class="name">${EVIDENCE[key].name}</div><div class="detail">${EVIDENCE[key].detail}</div></div>`).join('');
+        }
+
+        function toggleEvidence() {
+            document.getElementById('evidence-panel').classList.toggle('open');
+            document.querySelector('.overlay').classList.toggle('show');
+            updateEvidencePanel();
+        }
+
+        function goScene(sceneId) { state.scene = sceneId; render(); window.scrollTo(0, 0); }
+        function startGame() { state.scene = 'crime_scene'; render(); }
+        function finishTalk(suspect) { if (!state.talked.includes(suspect)) state.talked.push(suspect); goScene('suspect_intro'); }
+        function submitAnswer() { if (!state.answers.culprit || !state.answers.motive || !state.answers.weapon) { alert('모든 항목에 답해주세요!'); return; } goScene('result'); }
+        
+        render();
+    </script>
+</body>
+</html>
